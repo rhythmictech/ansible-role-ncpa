@@ -1,5 +1,7 @@
-ncpa_packages: 
+ncpa_package: 
   - ncpa
+
+nagios_plugin_packages:
   - nagios-plugins
   - nagios-plugins-disk
   - nagios-plugins-load
@@ -8,6 +10,8 @@ ncpa_packages:
   - nagios-plugins-procs
   - nagios-plugins-swap
   - nagios-plugins-users
+
+ncpa_packages: "{{ ncpa_package + nagios_plugin_packages }}"
   
 ncpa_repo_package_url: https://repo.nagios.com/nagios/7/nagios-repo-7-4.el7.noarch.rpm
 
