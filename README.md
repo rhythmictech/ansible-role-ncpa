@@ -24,6 +24,38 @@ The role adapts to the differences between the two major versions:
 
 The default `ncpa_ssl_version` is `TLSv1_2`, which is valid on both.
 
+## Monitoring-server compatibility (`check_ncpa.py`)
+
+This role installs the **agent**. Your Nagios server polls it with the
+`check_ncpa.py` plugin, which lives on the monitoring server and is **not** managed
+here. The plugin itself is unchanged in NCPA v3 (still v1.2.5, identical flags and
+`?token=` query-param auth), but upgrading agents v2 → v3 has three server-side
+implications worth checking before a fleet-wide rollout:
+
+1. **TLS floor.** The v3 agent requires TLS 1.2+ and refuses `TLSv1`/`TLSv1.1`.
+   `check_ncpa.py` has no flag to pin a TLS version — it negotiates the highest the
+   server's Python/OpenSSL supports. Any server with OpenSSL ≥ 1.0.1 (TLS 1.2
+   capable) is fine; only very old stacks (e.g. RHEL 6 / OpenSSL 1.0.0) will fail
+   the handshake with no client-side workaround. **Smoke-test one upgraded agent
+   from the monitoring server before rolling out to the fleet.**
+2. **`python` interpreter.** `check_ncpa.py` ships with `#!/usr/bin/env python`.
+   RHEL/AlmaLinux 8+ and Amazon Linux 2023 have no `python` binary by default —
+   install the `python3-unversioned-command` symlink or invoke it as
+   `python3 check_ncpa.py`. (Not an issue on EL7, which still provides `python`.)
+3. **Removed API paths.** v3 dropped three endpoints deprecated since v2.0.0. Audit
+   your Nagios check commands and replace any old `-M` paths:
+
+   | Old `-M` path (404 on v3) | Replacement |
+   |---|---|
+   | `agent/plugin/<name>` | `plugins/<name>` |
+   | `service/<name>` | `services?service=<name>` |
+   | `process/<name>` | `processes?name=<name>` |
+
+> **Note for this environment:** our Nagios server currently runs **CentOS 7.9**
+> (OpenSSL 1.0.2k, system Python 2.7.5 with TLS 1.2 backported). It supports TLS 1.2
+> and provides `python`, so points 1 and 2 above should not block polling v3 agents —
+> but verify with a single agent first. Point 3 (API-path audit) still applies.
+
 ## Role variables
 
 | Variable | Default | Description |
