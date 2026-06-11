@@ -21,6 +21,9 @@
   ansible.builtin.yum:
     name: "{{ ncpa_repo_package_url }}"
     state: present
+    # The Nagios repo-bootstrap RPM is distributed unsigned; it only drops the
+    # .repo file and GPG keys. Packages pulled from the repo afterwards are signed.
+    disable_gpg_check: true
   when: ncpa_use_nagios_repo
 
 - name: Install ncpa package from url if specified
