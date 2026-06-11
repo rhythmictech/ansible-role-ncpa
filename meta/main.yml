@@ -1,19 +1,18 @@
 ---
 
 galaxy_info:
+  role_name: ncpa
+  namespace: rhythmic
   author: Rhythmic Operations <opsteam@rhythmictech.com>
-  description: Ansible Role for installing/configuring Collectd
+  description: Ansible role for installing and configuring the Nagios NCPA agent
   company: Rhythmic Technologies, Inc.
   license: Proprietary
-  min_ansible_version: 2.0
+  min_ansible_version: "2.12"
   platforms:
     - name: EL
       versions:
-        - 7
-    - name: Amazon Linux 2
+        - all
+    - name: Amazon Linux
       versions:
-        - 2
-    - name: Oracle Enterprise Linux
-      versions:
-        - 7
+        - all
 dependencies: []

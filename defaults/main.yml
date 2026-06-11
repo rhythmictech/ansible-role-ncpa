@@ -1,5 +1,16 @@
-ncpa_package: 
-  - ncpa
+# --- version control ---
+ncpa_package_name: ncpa
+
+# Pinned default; set to "" to track whatever the repo serves as latest.
+ncpa_package_version: "3.4.1"
+
+# Major version drives service names and config layout. Derived from the pin when
+# pinned, otherwise defaults to 3. Override directly if you install latest (empty pin).
+ncpa_version_major: "{{ (ncpa_package_version | string).split('.')[0] | int if ncpa_package_version | length > 0 else 3 }}"
+
+# Package name, with the optional version pin appended.
+ncpa_package:
+  - "{{ ncpa_package_name }}{{ '-' + ncpa_package_version if ncpa_package_version | length > 0 else '' }}"
 
 nagios_plugin_packages:
   - nagios-plugins
@@ -12,16 +23,40 @@ nagios_plugin_packages:
   - nagios-plugins-users
 
 ncpa_packages: "{{ ncpa_package + nagios_plugin_packages }}"
-  
-ncpa_repo_package_url: https://repo.nagios.com/nagios/7/nagios-repo-7-4.el7.noarch.rpm
 
+# --- repo selection per distro major version ---
+ncpa_repo_rpm_map:
+  "7": https://repo.nagios.com/nagios/7/nagios-repo-7-4.el7.noarch.rpm
+  "8": https://repo.nagios.com/nagios/8/nagios-repo-8-2.el8.noarch.rpm
+  "9": https://repo.nagios.com/nagios/9/nagios-repo-9-2.el9.noarch.rpm
+  "10": https://repo.nagios.com/nagios/10/nagios-repo-10-1.el10.noarch.rpm
+
+ncpa_repo_package_url: "{{ ncpa_repo_rpm_map[ansible_distribution_major_version] | default(ncpa_repo_rpm_map['9']) }}"
+
+# Install the Nagios repo? Amazon Linux 2023 has no official repo, so set this false
+# there and install via ncpa_package_url instead.
+ncpa_use_nagios_repo: true
+
+# Install ncpa directly from this URL instead of (or in addition to) the repo.
 ncpa_package_url: ""
 
 # When running on Amazon Linux 2023, we don't have epel, so we don't get nagios-plugins. We can cheat
 # and use a fedora repo. it will only be enabled for the install task in this play.
 ncpa_use_fedora_repo: false
 
-ncpa_community_string: 
+# --- service name derived from version ---
+ncpa_service_name: "{{ 'ncpa' if ncpa_version_major | int >= 3 else 'ncpa_listener' }}"
+
+# --- listener / config values ---
+ncpa_uid: nagios
+ncpa_gid: nagios
+ncpa_ssl_version: TLSv1_2          # valid for both v2 and v3 (TLSv1/TLSv1_1 dropped in v3)
+ncpa_certificate: adhoc
+ncpa_listener_ip: 0.0.0.0
+ncpa_listener_port: 5693
+ncpa_plugin_path: /usr/lib64/nagios/plugins/
+
+ncpa_community_string:
 
 ncpa_sudoers:
   - allowed_user: postfix
