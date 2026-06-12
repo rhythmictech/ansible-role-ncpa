@@ -1,6 +1,6 @@
 ---
-- name: add fedora36 repo
-  yum_repository:
+- name: Add fedora36 repo
+  ansible.builtin.yum_repository:
     name: fedora36-nagios
     baseurl: https://archives.fedoraproject.org/pub/archive/fedora/linux/updates/36/Everything/x86_64/
     description: "Fedora36 repo to be used for nagios plugins until amazon gets it together"
@@ -9,64 +9,78 @@
     state: present
   when: ncpa_use_fedora_repo
 
-- name: install nagios gpg key
-  rpm_key:
-   state: present
-   key: https://repo.nagios.com/GPG-KEY-NAGIOS-V2
+- name: Install nagios gpg keys
+  ansible.builtin.rpm_key:
+    state: present
+    key: "{{ item }}"
+  loop:
+    - https://repo.nagios.com/GPG-KEY-NAGIOS-V2
+    - https://repo.nagios.com/GPG-KEY-NAGIOS-V3
 
-- name: install ncpa repo
-  yum:
+- name: Install ncpa repo
+  ansible.builtin.yum:
     name: "{{ ncpa_repo_package_url }}"
     state: present
+    # The Nagios repo-bootstrap RPM is distributed unsigned; it only drops the
+    # .repo file and GPG keys. Packages pulled from the repo afterwards are signed.
+    disable_gpg_check: true
+  when: ncpa_use_nagios_repo
 
-- name: install ncpa package from url if specified
-  yum:
+- name: Install ncpa package from url if specified
+  ansible.builtin.yum:
     name: "{{ ncpa_package_url }}"
     state: present
   when: ncpa_package_url != ""
 
-- name: install ncpa packages
-  yum:
+- name: Install ncpa packages
+  ansible.builtin.yum:
     name: "{{ ncpa_packages }}"
     state: present
   when: not ncpa_use_fedora_repo
 
-- name: install ncpa packages from fedora repo (where applicable)
-  yum:
+- name: Install ncpa packages from fedora repo (where applicable)
+  ansible.builtin.yum:
     enablerepo: fedora36-nagios
     name: "{{ ncpa_packages }}"
     state: present
   when: ncpa_use_fedora_repo
 
-- name: place ncpa config file
-  template:
+- name: Place ncpa config file
+  ansible.builtin.template:
     src: usr.local.ncpa.etc.ncpa.cfg.j2
     dest: /usr/local/ncpa/etc/ncpa.cfg
     owner: nagios
     group: nagios
-    mode: 0640
-  notify: restart ncpa_listener
+    mode: "0640"
+  notify: Restart ncpa
 
-- name: place custom nagios plugins
-  copy:
+- name: Place custom nagios plugins
+  ansible.builtin.copy:
     src: "{{ item }}"
-    dest: "/usr/lib64/nagios/plugins/{{ item | regex_replace('^.*usr.lib64.nagios.plugins.','') }}"
+    dest: "/usr/lib64/nagios/plugins/{{ item | regex_replace('^.*usr.lib64.nagios.plugins.', '') }}"
     owner: root
     group: root
-    mode: 0755
+    mode: "0755"
   with_fileglob: usr.lib64.nagios.plugins.*
 
-- name: place sudoers file for relevant checks
-  template:
+- name: Place sudoers file for relevant checks
+  ansible.builtin.template:
     src: etc.sudoers.d.99-nagios.j2
     dest: "/etc/sudoers.d/99-nagios"
     owner: root
     group: root
-    mode: '0640'
-  when: ncpa_sudoers|length > 0
+    mode: "0640"
+  when: ncpa_sudoers | length > 0
 
-- name: ensure ncpa_listener is started and enabled
-  service: name=ncpa_listener state=started enabled=yes
+- name: Ensure ncpa is started and enabled
+  ansible.builtin.service:
+    name: "{{ ncpa_service_name }}"
+    state: started
+    enabled: true
 
-- name: ensure ncpa_passive is disabled
-  service: name=ncpa_passive state=stopped enabled=no
+- name: Ensure ncpa_passive is disabled (ncpa v2 only)
+  ansible.builtin.service:
+    name: ncpa_passive
+    state: stopped
+    enabled: false
+  when: ncpa_version_major | int < 3

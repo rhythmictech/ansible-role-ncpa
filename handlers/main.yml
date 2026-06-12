@@ -1,3 +1,5 @@
-- name: restart ncpa_listener
-  service: name=ncpa_listener state=restarted
-  
+---
+- name: Restart ncpa
+  ansible.builtin.service:
+    name: "{{ ncpa_service_name }}"
+    state: restarted
