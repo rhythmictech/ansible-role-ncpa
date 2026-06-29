@@ -93,6 +93,11 @@ a direct URL and pull plugins from the Fedora archive repo:
         ncpa_community_string: "your-token"
 ```
 
+> **Graviton / aarch64:** The Fedora archive repo URL is built from `ansible_architecture`,
+> so plugins resolve correctly on both `x86_64` and `aarch64` hosts. Just make sure
+> `ncpa_package_url`, if you set it, points at an RPM matching the target architecture
+> (e.g. `...ncpa-3.4.1.el9.aarch64.rpm` on Graviton).
+
 ## Example: AlmaLinux 10 (NCPA v3, default path)
 
 ```yaml
