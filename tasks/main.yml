@@ -30,6 +30,7 @@
   ansible.builtin.yum:
     name: "{{ ncpa_package_url }}"
     state: present
+    disable_gpg_check: true
   when: ncpa_package_url != ""
 
 - name: Install ncpa packages
