@@ -22,7 +22,7 @@ nagios_plugin_packages:
   - nagios-plugins-swap
   - nagios-plugins-users
 
-ncpa_packages: "{{ ncpa_package + nagios_plugin_packages }}"
+ncpa_packages: "{{ (ncpa_package + nagios_plugin_packages) if ncpa_package_url | length == 0 else nagios_plugin_packages }}"
 
 # --- repo selection per distro major version ---
 ncpa_repo_rpm_map:
